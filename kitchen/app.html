@@ -223,8 +223,10 @@
   var STATIONS = [
     { name: "Radio 4",   url: "https://lsn.lv/bbcradio.m3u8?station=bbc_radio_fourfm&bitrate=320000" },
     { name: "Radio 1",   url: "https://lsn.lv/bbcradio.m3u8?station=bbc_radio_one&bitrate=320000" },
-    { name: "BBC CWR",   url: "https://lsn.lv/bbcradio.m3u8?station=bbc_radio_coventry_warwickshire&bitrate=320000" },
-    { name: "4 Extra",   url: "https://lsn.lv/bbcradio.m3u8?station=bbc_radio_four_extra&bitrate=320000" },
+    // Heart Xmas: Global doesn't publish its stream address, so try the likely ones in turn
+    { name: "Heart Xmas", url: "https://media-ssl.musicradio.com/HeartXmasMP3",
+      alt: ["https://media-ssl.musicradio.com/HeartChristmasMP3", "https://media-ssl.musicradio.com/HeartXmas"] },
+    { name: "Kiss",      url: "https://live-kiss.sharp-stream.com/kiss100.mp3" },
     { name: "Classic FM",   url: "https://media-ssl.musicradio.com/ClassicFMMP3" },
     { name: "Capital XTRA", url: "https://media-ssl.musicradio.com/CapitalXTRANationalMP3" },
     { name: "LBC News",     url: "https://media-ssl.musicradio.com/LBCNewsUKMP3" },
@@ -415,7 +417,7 @@
   }
 
   // ---- Radio ----
-  var player = $("player"), hls = null, current = -1, buttons = [];
+  var player = $("player"), hls = null, current = -1, buttons = [], curUrl = "", altLeft = [];
   var nativeHls = !!player.canPlayType && player.canPlayType("application/vnd.apple.mpegurl") !== "";
 
   function setState(idx, cls) {
@@ -439,7 +441,7 @@
   function play(idx) {
     if (idx === current) { stopRadio(); return; }
     stopRadio(); $("status").innerHTML = ""; current = idx; setState(idx, "loading");
-    var url = STATIONS[idx].url;
+    var url = STATIONS[idx].url; curUrl = url; altLeft = (STATIONS[idx].alt || []).slice();
     if (/\.m3u8/.test(url) && !nativeHls && !window.Hls) {
       var s = document.createElement("script");
       s.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
@@ -455,7 +457,8 @@
     // Ignore errors from clearing the previous station (no source, or not the station we asked for)
     if (current < 0 || hls) return;
     var src = player.getAttribute("src");
-    if (!src || src !== STATIONS[current].url) return;
+    if (!src || src !== curUrl) return;
+    if (altLeft.length) { curUrl = altLeft.shift(); player.src = curUrl; player.play(); return; }  // try the next address
     $("status").innerHTML = "Station unavailable"; stopRadio();
   });
 
